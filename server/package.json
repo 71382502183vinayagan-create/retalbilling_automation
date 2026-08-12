@@ -2,6 +2,7 @@
   "name": "retail-billing-server",
   "version": "1.0.0",
   "description": "Backend server for Retail Billing Automation System",
+  "type": "module",
   "main": "dist/app.js",
   "scripts": {
     "dev": "tsx watch src/app.ts",

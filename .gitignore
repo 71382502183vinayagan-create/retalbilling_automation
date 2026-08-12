@@ -3,6 +3,12 @@ node_modules/
 .pnp
 .pnp.js
 
+# SQLite database (dev only)
+*.db
+*.db-journal
+*.db-shm
+*.db-wal
+
 # Build outputs
 dist/
 build/
