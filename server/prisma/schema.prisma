@@ -1,0 +1,200 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+model User {
+  id                    String                 @id @default(uuid())
+  username              String                 @unique
+  email                 String                 @unique
+  passwordHash          String
+  role                  String                 @default("CASHIER") // ADMIN, CASHIER
+  name                  String
+  status                String                 @default("ACTIVE") // ACTIVE, INACTIVE
+  createdAt             DateTime               @default(now())
+  updatedAt             DateTime               @updatedAt
+  invoices              Invoice[]              @relation("CashierInvoices")
+  returns               Return[]               @relation("CashierReturns")
+  inventoryTransactions InventoryTransaction[]
+  auditLogs             AuditLog[]
+}
+
+model Category {
+  id          String    @id @default(uuid())
+  name        String    @unique
+  description String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  products    Product[]
+}
+
+model Brand {
+  id          String    @id @default(uuid())
+  name        String    @unique
+  description String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  products    Product[]
+}
+
+model Supplier {
+  id        String    @id @default(uuid())
+  name      String
+  phone     String?
+  email     String?
+  address   String?
+  company   String?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  products  Product[]
+}
+
+model Product {
+  id                    String                 @id @default(uuid())
+  name                  String
+  sku                   String                 @unique
+  barcode               String                 @unique
+  categoryId            String?
+  category              Category?              @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  brandId               String?
+  brand                 Brand?                 @relation(fields: [brandId], references: [id], onDelete: SetNull)
+  supplierId            String?
+  supplier              Supplier?              @relation(fields: [supplierId], references: [id], onDelete: SetNull)
+  unit                  String                 @default("pcs") // pcs, kg, ltr, pack, etc.
+  purchasePrice         Float                  @default(0.0)
+  sellingPrice          Float
+  taxPercentage         Float                  @default(0.0)
+  discountPercentage    Float                  @default(0.0)
+  currentStock          Int                    @default(0)
+  minStockThreshold     Int                    @default(5)
+  image                 String?
+  isDeleted             Boolean                @default(false)
+  createdAt             DateTime               @default(now())
+  updatedAt             DateTime               @updatedAt
+  invoiceItems          InvoiceItem[]
+  returnItems           ReturnItem[]
+  inventoryTransactions InventoryTransaction[]
+
+  @@index([barcode])
+  @@index([sku])
+  @@index([name])
+}
+
+model Customer {
+  id             String    @id @default(uuid())
+  name           String
+  phone          String    @unique
+  email          String?
+  address        String?
+  totalPurchases Float     @default(0.0)
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+  invoices       Invoice[]
+}
+
+model InventoryTransaction {
+  id            String   @id @default(uuid())
+  productId     String
+  product       Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  type          String   // STOCK_IN, STOCK_OUT, ADJUSTMENT, SALE, RETURN, DAMAGED
+  quantity      Int
+  referenceNote String?
+  userId        String?
+  user          User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  createdAt     DateTime @default(now())
+}
+
+model Invoice {
+  id             String        @id @default(uuid())
+  invoiceNumber  String        @unique
+  customerId     String?
+  customer       Customer?     @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  cashierId      String
+  cashier        User          @relation("CashierInvoices", fields: [cashierId], references: [id])
+  subtotal       Float
+  taxTotal       Float
+  discountTotal  Float
+  grandTotal     Float
+  paymentMethod  String        @default("CASH") // CASH, UPI, CREDIT_CARD, DEBIT_CARD, OTHER
+  paymentStatus  String        @default("PAID") // PAID, PARTIAL, REFUNDED
+  amountPaid     Float
+  changeReturned Float         @default(0.0)
+  status         String        @default("COMPLETED") // COMPLETED, RETURNED, PARTIALLY_RETURNED, CANCELLED
+  notes          String?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+  items          InvoiceItem[]
+  returns        Return[]
+
+  @@index([invoiceNumber])
+  @@index([createdAt])
+}
+
+model InvoiceItem {
+  id             String   @id @default(uuid())
+  invoiceId      String
+  invoice        Invoice  @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  productId      String
+  product        Product  @relation(fields: [productId], references: [id])
+  quantity       Int
+  unitPrice      Float
+  discountAmount Float    @default(0.0)
+  taxAmount      Float    @default(0.0)
+  lineTotal      Float
+  createdAt      DateTime @default(now())
+}
+
+model Return {
+  id                String       @id @default(uuid())
+  invoiceId         String
+  invoice           Invoice      @relation(fields: [invoiceId], references: [id])
+  returnNumber      String       @unique
+  cashierId         String
+  cashier           User         @relation("CashierReturns", fields: [cashierId], references: [id])
+  totalRefundAmount Float
+  reason            String?
+  createdAt         DateTime     @default(now())
+  items             ReturnItem[]
+}
+
+model ReturnItem {
+  id           String   @id @default(uuid())
+  returnId     String
+  returnRecord Return   @relation(fields: [returnId], references: [id], onDelete: Cascade)
+  productId    String
+  product      Product  @relation(fields: [productId], references: [id])
+  quantity     Int
+  unitPrice    Float
+  isDamaged    Boolean  @default(false)
+  refundAmount Float
+  createdAt    DateTime @default(now())
+}
+
+model AuditLog {
+  id        String   @id @default(uuid())
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  action    String
+  entity    String
+  entityId  String?
+  details   String?
+  ipAddress String?
+  createdAt DateTime @default(now())
+}
+
+model StoreSettings {
+  id                   String   @id @default(uuid())
+  storeName            String   @default("Apex Retail Supermarket")
+  storeAddress         String   @default("123 Commerce Avenue, Suite 400, New York, NY 10001")
+  storePhone           String   @default("+1 (555) 019-2834")
+  storeEmail           String   @default("contact@apexretail.com")
+  currencySymbol       String   @default("$")
+  taxRegistrationNo    String   @default("TAX-998877665")
+  enableNegativeStock  Boolean  @default(false)
+  defaultTaxPercentage Float    @default(8.5)
+  updatedAt            DateTime @updatedAt
+}
