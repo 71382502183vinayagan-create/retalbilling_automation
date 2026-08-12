@@ -3,9 +3,8 @@
   "version": "1.0.0",
   "description": "Retail Billing Automation System - Full Stack",
   "scripts": {
-    "build": "npm install --prefix client --include=dev && npm run build --prefix client && npm install --prefix server --include=dev && npm run build --prefix server && npx prisma generate --schema=server/prisma/schema.prisma",
-    "start": "node server/dist/app.js",
-    "postinstall": "npx prisma generate --schema=server/prisma/schema.prisma"
+    "build": "npm install --prefix client --include=dev && npm run build --prefix client && npm install --prefix server --include=dev && npm run prisma:generate --prefix server && npm run build --prefix server",
+    "start": "node server/dist/app.js"
   },
   "engines": {
     "node": ">=18.0.0"
